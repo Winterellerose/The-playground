@@ -453,7 +453,7 @@ const MODELS = {
     desc: 'Hybrid Mamba-Transformer MoE frontier reasoner. FREE.',
   },
   /* ── OpenRouter free ── */
-  // Audited 2026-11-17 against live OpenRouter catalog
+  // Audited 2026-12-04 against live OpenRouter catalog (6 kept, 3 added, 2 removed)
   'gemma-4': {
     name: 'Gemma 4 26B A4B',
     badge: 'GEMMA 4',
@@ -517,17 +517,6 @@ const MODELS = {
     params: '1.7B',
     desc: 'Liquid AI compact model. FREE.',
   },
-  'ling-3': {
-    name: 'Ling 3.2 Flash',
-    badge: 'LING 3.2',
-    group: 'or_free',
-    provider: 'openrouter',
-    apiId: 'inclusionai/ling-3.2-flash:free',
-    isFree: true,
-    intel: 3,
-    ctx: '32K',
-    desc: 'InclusionAI flash model. FREE.',
-  },
   'ernie-55': {
     name: 'ERNIE 5.5 Flash',
     badge: 'ERNIE 5.5',
@@ -539,18 +528,38 @@ const MODELS = {
     ctx: '128K',
     desc: 'Baidu preview model. FREE.',
   },
-  'gemma-4': {
-    name: 'Gemma 4 26B A4B',
-    badge: 'GEMMA 4',
+  'particle-1': {
+    name: 'Particle 1',
+    badge: 'PARTICLE 1',
     group: 'or_free',
     provider: 'openrouter',
-    apiId: 'google/gemma-4-26b-a4b-it:free',
+    apiId: 'particle-ai/particle-1:free',
     isFree: true,
     intel: 3,
-    ctx: '262K',
-    params: '26B/A4B',
-    vision: true,
-    desc: 'Google open multimodal MoE. FREE.',
+    ctx: '—',
+    desc: 'Free via OpenRouter.',
+  },
+  'flint-v1-1': {
+    name: 'Flint V1.1',
+    badge: 'FLINT V1.1',
+    group: 'or_free',
+    provider: 'openrouter',
+    apiId: 'recursive/flint-v1.1:free',
+    isFree: true,
+    intel: 3,
+    ctx: '—',
+    desc: 'Free via OpenRouter.',
+  },
+  'toolcall': {
+    name: 'Toolcall',
+    badge: 'TOOLCALL',
+    group: 'or_free',
+    provider: 'openrouter',
+    apiId: 'scaledown/toolcall:free',
+    isFree: true,
+    intel: 3,
+    ctx: '—',
+    desc: 'Free via OpenRouter.',
   },
   // (oss-20f removed 2026-08-28: openai/gpt-oss-20b:free was retired; the paid base and the Groq-hosted 20B remain.)
   /* ── Groq ── */
@@ -680,7 +689,7 @@ const MODELS = {
     badge: 'GEM 2.5P',
     group: 'gemini',
     provider: 'openrouter_paid',
-    apiId: 'google/gemini-2.5-pro',
+    apiId: 'google/gemini-2.5-pro-preview',
     isFree: false,
     intel: 5,
     ctx: '1M',
