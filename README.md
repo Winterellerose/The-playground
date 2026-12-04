@@ -32,6 +32,16 @@ Start Ollama or LM Studio's OpenAI-compatible server and select a discovered loc
 
 `integrate.api.nvidia.com` sends no `Access-Control-Allow-Origin`, so a browser can never call it directly — that is a property of their gateway, not of your key (curl with the same key works fine). In this app such a provider is marked `noCors`, stays out of rotation, and says **"Unverified"** instead of "Fail" in Settings. To use it anyway, run a local relay that adds the headers and forwards to `https://integrate.api.nvidia.com/v1` (e.g. `nim-cors-proxy` on `http://localhost:8765`), then put that root in Settings → NVIDIA NIM → **CORS relay**; the key test, the live model list and chat requests all go through it. The page's CSP pre-allows `localhost:8765` and `127.0.0.1:8765` — a relay on another port needs the `connect-src` line in `index.html` (and the built `docs/index.html`) extended. Plain-http relays are accepted only on localhost; anything remote must be https, since the key rides along in the clear otherwise.
 
+### Deploying the hosted relay
+
+`nim-cors-proxy.workers.js` is a Cloudflare Worker version of the relay. It is deployed from this repo by Cloudflare Workers Builds, which needs the checked-in `wrangler.jsonc` to know what to build:
+
+- entry point: `nim-cors-proxy.workers.js`, worker name `nvidia-relay`
+- browser origins allowed to call it: `https://winterellerose.github.io`, any `localhost`/`127.0.0.1` port, `file://` (null), `*.workers.dev` and `*.vercel.app`
+- requests from any other origin get no `Access-Control-Allow-Origin`, so the browser refuses them
+
+Deploy by hand with `npm run deploy:worker` (requires `wrangler login` or `CLOUDFLARE_API_TOKEN`), or let the Git integration build on push. If a build fails, the previously deployed script keeps serving — a stale worker can look like a code bug, so check the build log before debugging behaviour.
+
 Until a relay is configured, an NVIDIA model is _not_ quietly sent somewhere else: a model the picker labels **FREE** is never re-routed onto a metered route (OpenRouter lists many of the same ids as paid, and answering there costs credits — that is where the old `that model needs OpenRouter credits` wall came from). You get an explanation at pick time instead of a 402 at send time, and the frame header always names the provider that will really answer (`NVIDIA NIM → OPENROUTER` when a legitimate free fallback is in use). Custom models behave the same way — pick the provider that actually serves the ID; the add form detects an ID that belongs to another provider's live list instead of saving it as OpenRouter's, and remembers the provider for next time.
 
 ## Security

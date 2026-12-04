@@ -5,20 +5,29 @@
 
 const TARGET = 'https://integrate.api.nvidia.com';
 
+/* Origins allowed to call the relay from a browser. The deployed app lives on
+   GitHub Pages; localhost, .workers.dev previews and file:// (null) are the dev
+   surfaces. Anything else gets no CORS headers, so the browser blocks it. */
+const ALLOWED_ORIGINS = ['https://winterellerose.github.io'];
+const ALLOWED_SUFFIXES = ['.workers.dev', '.vercel.app'];
+
+function originAllowed(origin) {
+  if (!origin) return false;
+  if (origin === 'null' || ALLOWED_ORIGINS.includes(origin)) return true;
+  if (origin.startsWith('http://localhost:') || origin.startsWith('http://127.0.0.1:')) return true;
+  if (origin.startsWith('https://') && ALLOWED_SUFFIXES.some((s) => origin.endsWith(s))) return true;
+  return false;
+}
+
 function corsHeaders(origin) {
   const h = {
     'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
     'Access-Control-Allow-Headers': 'Authorization, Content-Type, Accept, X-Requested-With',
     'Access-Control-Allow-Credentials': 'false',
     'Access-Control-Max-Age': '86400',
+    Vary: 'Origin, Authorization',
   };
-  // Allow any localhost, 127.0.0.1, or file:// (null) origin
-  if (
-    origin === 'null' ||
-    origin?.startsWith('http://localhost:') ||
-    origin?.startsWith('http://127.0.0.1:') ||
-    (origin?.startsWith('https://') && origin.includes('.workers.dev'))
-  ) {
+  if (originAllowed(origin)) {
     h['Access-Control-Allow-Origin'] = origin;
   }
   return h;
