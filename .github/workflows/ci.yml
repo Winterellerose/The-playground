@@ -77,11 +77,19 @@ jobs:
       - name: Build artifact
         run: npm run build
 
-      - name: Install Playwright
+      - name: Install Playwright browsers
         run: npx playwright install --with-deps chromium
 
       - name: Run smoke test
-        run: node tests/smoke.js
+        run: npx playwright test
+
+      - name: Upload Playwright traces
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-traces
+          path: test-results/
+          retention-days: 7
 
   deploy-preview:
     runs-on: ubuntu-latest

@@ -2,6 +2,7 @@
 <html lang="en">
   <head>
     <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" href="icons/icon-192.png" />
     <link rel="apple-touch-icon" href="icons/icon-192.png" />
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -26,7 +27,7 @@
 -->
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'none'; script-src 'unsafe-inline' 'self'; style-src 'unsafe-inline' 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https:; connect-src https://api.groq.com https://api.cerebras.ai https://generativelanguage.googleapis.com https://api.mistral.ai https://api.cohere.com https://integrate.api.nvidia.com http://localhost:8765 http://127.0.0.1:8765 https://nvidia-relay.genesisrosario159.workers.dev https://api.deepseek.com https://api.anthropic.com https://api.openai.com https://api.sambanova.ai https://api.atria-asi.ai https://api.tavily.com https://google.serper.dev https://api.search.brave.com http://localhost:11434 http://localhost:1234; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'"
+      content="default-src 'none'; script-src 'unsafe-inline' 'self'; style-src 'unsafe-inline' 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https:; connect-src https://openrouter.ai https://api.groq.com https://api.cerebras.ai https://generativelanguage.googleapis.com https://api.mistral.ai https://api.cohere.com https://integrate.api.nvidia.com http://localhost:8765 http://127.0.0.1:8765 https://nvidia-relay.genesisrosario159.workers.dev https://api.deepseek.com https://api.anthropic.com https://api.openai.com https://api.sambanova.ai https://api.atria-asi.ai https://api.tavily.com https://google.serper.dev https://api.search.brave.com http://localhost:11434 http://localhost:1234; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'"
     />
     <title>The Playground — Multi-Provider AI Studio</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -280,7 +281,7 @@
       </div>
 
       <!-- Per-chat system prompt: layers on top of the global prompt for one conversation only -->
-      <div class="st-overlay" id="cpOverlay" data-act="close-chat-prompt">
+      <div class="cp-overlay" id="cpOverlay" data-act="close-chat-prompt">
         <div class="st-modal" role="dialog" aria-modal="true" aria-labelledby="cpTitle" tabindex="-1">
           <div class="st-head">
             <h3 id="cpTitle">Chat system prompt</h3>
