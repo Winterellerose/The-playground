@@ -18,10 +18,12 @@ jobs:
   audit:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    env:
+      # Scheduled runs have no inputs, so default to opening a PR here rather
+      # than relying only on github.event.inputs.
+      CREATE_PR: ${{ github.event.inputs.create_pr == 'false' && 'false' || 'true' }}
     steps:
       - uses: actions/checkout@v4
-        with:
-          token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Setup Node
         uses: actions/setup-node@v4
@@ -39,72 +41,54 @@ jobs:
           npm run audit:models 2>&1 | tee audit.log
           exit_code=${PIPESTATUS[0]}
           set -e
-          if [ $exit_code -eq 0 ]; then
-            echo "status=clean" >> $GITHUB_OUTPUT
-            echo "✅ Catalog is up to date"
+          if [ "$exit_code" -eq 0 ]; then
+            echo "status=clean" >> "$GITHUB_OUTPUT"
+            echo "Catalog is up to date"
           else
-            echo "status=drift" >> $GITHUB_OUTPUT
-            echo "⚠️ Catalog drift detected"
+            echo "status=drift" >> "$GITHUB_OUTPUT"
+            echo "Catalog drift detected"
             cat audit.log
           fi
 
       - name: Fetch live OpenRouter catalog
-        if: steps.audit.outputs.status == 'drift' && github.event.inputs.create_pr == 'true'
+        if: steps.audit.outputs.status == 'drift' && env.CREATE_PR == 'true'
         id: fetch
         run: |
-          curl -sf https://openrouter.ai/api/v1/models | \
-            jq -r '.data[] | select(.id | endswith(":free")) | .id' | \
-            sort > live-free-models.txt
-          echo "count=$(wc -l < live-free-models.txt)" >> $GITHUB_OUTPUT
+          set -euo pipefail
+          curl -sf --max-time 60 https://openrouter.ai/api/v1/models -o live-models.json
+          jq -r '.data[] | select(.id | endswith(":free")) | .id' live-models.json \
+            | grep '/' | sort -u > live-free-models.txt
+          count=$(wc -l < live-free-models.txt)
+          echo "count=$count" >> "$GITHUB_OUTPUT"
+          if [ "$count" -lt 5 ]; then
+            echo "::error::Live catalog returned only $count free models; refusing to rewrite config.js"
+            exit 1
+          fi
           cat live-free-models.txt
 
-      - name: Generate updated config.js
-        if: steps.audit.outputs.status == 'drift' && github.event.inputs.create_pr == 'true'
+      - name: Rewrite free model section
+        if: steps.audit.outputs.status == 'drift' && env.CREATE_PR == 'true'
         id: generate
         run: |
-          node << 'EOF'
-          const fs = require('fs');
-          const config = fs.readFileSync('js/config.js', 'utf8');
-          const liveModels = fs.readFileSync('live-free-models.txt', 'utf8')
-            .trim().split('\n').filter(Boolean);
-
-          // Find the OpenRouter free section and replace it
-          // This is a conservative replacement - only updates the or_free models
-          const newModels = liveModels.map((id, i) => {
-            const name = id.split('/').pop().replace(':free', '').replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
-            const badge = name.length > 10 ? name.slice(0,10) : name;
-            return `"or-free-${i}": {
-    name: "${name}",
-    badge: "${badge}",
-    group: "or_free",
-    provider: "openrouter",
-    apiId: "${id}",
-    isFree: true,
-    intel: 3,
-    ctx: "—",
-    desc: "Free via OpenRouter."
-  }`;
-          }).join(',\n  ');
-
-          const replacement = `/* ── OpenRouter free ── */
-  // AUTO-UPDATED ${new Date().toISOString().slice(0,10)} — do not edit manually, run the audit workflow
-  ${newModels}`;
-
-          const updated = config.replace(
-            /\/\* ── OpenRouter free ── \*\/[\s\S]*?(?=\n  \/\* ──|\nconst GROUPS)/,
-            replacement
-          );
-
-          fs.writeFileSync('js/config.js', updated);
-          console.log('Updated js/config.js with', liveModels.length, 'free models');
-          EOF
+          node scripts/update-free-models.cjs
+          if git diff --quiet -- js/config.js; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "Config already matches the live catalog"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            git diff --stat -- js/config.js
+          fi
 
       - name: Run tests to verify
-        if: steps.audit.outputs.status == 'drift' && github.event.inputs.create_pr == 'true'
+        if: steps.generate.outputs.changed == 'true'
         run: npm test
 
+      - name: Rebuild artifact
+        if: steps.generate.outputs.changed == 'true'
+        run: npm run build
+
       - name: Create Pull Request
-        if: steps.audit.outputs.status == 'drift' && github.event.inputs.create_pr == 'true'
+        if: steps.generate.outputs.changed == 'true'
         uses: peter-evans/create-pull-request@v7
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
@@ -117,14 +101,16 @@ jobs:
             - Refreshed OpenRouter free model list from live catalog
             - Removed retired/unavailable models
             - Added newly available free models
+            - Preserved hand-written metadata (name, badge, intel, ctx, vision) for models that still exist
+            - Rebuilt `docs/` artifact
 
             Run `npm test` locally to verify.
           branch: auto/model-catalog-update
           delete-branch: true
           labels: 'automated,models'
 
-      - name: Comment on drift (no PR)
-        if: steps.audit.outputs.status == 'drift' && github.event.inputs.create_pr != 'true'
+      - name: Warn on drift without a PR
+        if: steps.audit.outputs.status == 'drift' && env.CREATE_PR != 'true'
         run: |
-          echo "::warning::Model catalog drift detected. Run workflow with 'create_pr=true' to auto-fix."
+          echo "::warning::Model catalog drift detected. Re-run with create_pr=true to auto-fix."
           cat audit.log

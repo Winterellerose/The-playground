@@ -2,9 +2,9 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [master, main]
   pull_request:
-    branches: [main]
+    branches: [master, main]
 
 permissions:
   contents: read
@@ -45,15 +45,17 @@ jobs:
 
       - name: Verify CSP in built artifact
         run: |
-          # Ensure 'self' was stripped from script-src and style-src in the build
-          if grep -q "script-src.*'self'" docs/index.html; then
-            echo "❌ Dev CSP ('self') survived in built artifact"
-            exit 1
-          fi
-          if grep -q "style-src.*'self'" docs/index.html; then
-            echo "❌ Dev CSP ('self') survived in built artifact"
-            exit 1
-          fi
+          # The whole CSP sits on one line, so scope each grep to a single
+          # directive ([^;]*) instead of matching 'self' anywhere later on the
+          # line (img-src legitimately keeps 'self').
+          failed=0
+          for directive in script-src style-src; do
+            if grep -oE "${directive} [^;]*" docs/index.html | grep -q "'self'"; then
+              echo "❌ Dev CSP ('self') survived in ${directive} of the built artifact"
+              failed=1
+            fi
+          done
+          [ "$failed" -eq 0 ] || exit 1
           echo "✅ CSP tightened in build"
 
   smoke-test:
@@ -75,11 +77,19 @@ jobs:
       - name: Build artifact
         run: npm run build
 
-      - name: Install Playwright
+      - name: Install Playwright browsers
         run: npx playwright install --with-deps chromium
 
       - name: Run smoke test
-        run: node tests/smoke.js
+        run: npx playwright test
+
+      - name: Upload Playwright traces
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-traces
+          path: test-results/
+          retention-days: 7
 
   deploy-preview:
     runs-on: ubuntu-latest

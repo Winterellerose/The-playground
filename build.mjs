@@ -49,6 +49,11 @@ if (/<\/style/i.test(hljsCss)) fail('github-dark-dimmed.min.css contains "</styl
 try { new Function(appJs) } catch (e) { fail('bundled JS does not parse: ' + e.message) }
 
 let html = read('index.html');
+
+/* Inject build info first: once the vendored libs are inlined, the first
+   "</head>" in the document belongs to DOMPurify's source, not the page. */
+if (!html.includes('</head>')) fail('index.html has no </head>');
+html = html.replace('</head>', () => buildInfo + '\n</head>');
 const swap = (tag, inline) => {
     if (!html.includes(tag)) fail('tag not found in index.html: ' + tag.slice(0, 60));
     html = html.replace(tag, () => inline);
@@ -65,8 +70,9 @@ const scriptBlockRegex = new RegExp(
 );
 const scriptBlockMatch = html.match(scriptBlockRegex);
 if (!scriptBlockMatch) fail('script block not found in index.html (check line endings / order)');
-html = html.replace(scriptBlockMatch[0],
-  '<!-- built from ' + ORDER.length + ' files — edit the sources, not this file -->\n<script>\n' + appJs + '\n</script>');
+const bundle = '<!-- built from ' + ORDER.length + ' files — edit the sources, not this file -->\n<script>\n' + appJs + '\n</script>';
+html = html.replace(scriptBlockMatch[0], () => bundle);
+if (!html.includes(appJs)) fail('app bundle was altered during inlining (String.replace substitution)');
 
 /* Post-inline checks ignore HTML comments. */
 const stripComments = s => s.replace(/<!--[\s\S]*?-->/g, '');
@@ -78,8 +84,6 @@ html = html.replace("script-src 'unsafe-inline' 'self'", "script-src 'unsafe-inl
 html = html.replace("style-src 'unsafe-inline' 'self' https://fonts.googleapis.com", "style-src 'unsafe-inline' https://fonts.googleapis.com");
 if (/(script|style)-src[^;]*'self'/.test(stripComments(html))) fail("dev CSP ('self') survived into the built artifact");
 
-/* Inject build info. */
-html = html.replace('</head>', buildInfo + '\n</head>');
 
 mkdirSync(join(ROOT, 'docs'), { recursive: true });
 writeFileSync(join(ROOT, 'docs', 'index.html'), html);
