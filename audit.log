@@ -1,0 +1,5 @@
+
+> the-playground@3.0.3 audit:models
+> node tests/audit-models.cjs
+
+catalog drift: baidu/ernie-5.5-flash-preview:free

@@ -453,7 +453,7 @@ const MODELS = {
     desc: 'Hybrid Mamba-Transformer MoE frontier reasoner. FREE.',
   },
   /* ── OpenRouter free ── */
-  // Audited 2026-12-04 against live OpenRouter catalog (6 kept, 3 added, 2 removed)
+  // Audited 2026-12-07 against live OpenRouter catalog (8 kept, 0 added, 1 removed)
   'gemma-4': {
     name: 'Gemma 4 26B A4B',
     badge: 'GEMMA 4',
@@ -516,17 +516,6 @@ const MODELS = {
     ctx: '32K',
     params: '1.7B',
     desc: 'Liquid AI compact model. FREE.',
-  },
-  'ernie-55': {
-    name: 'ERNIE 5.5 Flash',
-    badge: 'ERNIE 5.5',
-    group: 'or_free',
-    provider: 'openrouter',
-    apiId: 'baidu/ernie-5.5-flash-preview:free',
-    isFree: true,
-    intel: 3,
-    ctx: '128K',
-    desc: 'Baidu preview model. FREE.',
   },
   'particle-1': {
     name: 'Particle 1',
